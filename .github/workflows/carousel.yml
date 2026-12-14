@@ -1,0 +1,52 @@
+name: Daily AI Carousel
+
+on:
+  schedule:
+    - cron: "30 2 * * *"  # 08:00 IST daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  carousel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow
+        run: pip install pillow
+
+      - name: Generate AI Carousel
+        env:
+          REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
+        run: |
+          python3 generator/make_carousel.py --out work/carousel --mode carousel
+
+      - name: Upload slides to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="carousel-$(date -u +%Y-%m-%d)"
+          gh release create "$TAG" --title "$TAG" --notes "Daily AI Carousel" || true
+          gh release upload "$TAG" \
+            work/carousel/slide_1.jpg \
+            work/carousel/slide_2.jpg \
+            work/carousel/slide_3.jpg \
+            --clobber
+          echo "BASE_URL=https://github.com/${{ github.repository }}/releases/download/$TAG" >> "$GITHUB_ENV"
+
+      - name: Post Carousel to Instagram
+        env:
+          ACCOUNTS_JSON: ${{ secrets.ACCOUNTS_JSON }}
+        run: |
+          python3 publish/accounts.py check en instagram
+          URL=$(python3 publish/accounts.py run en instagram -- \
+            python3 publish/instagram_post.py --carousel \
+            "$BASE_URL/slide_1.jpg" "$BASE_URL/slide_2.jpg" "$BASE_URL/slide_3.jpg" \
+            work/carousel/meta.json)
+          echo "Posted to Instagram: $URL"
