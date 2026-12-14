@@ -246,7 +246,7 @@ jobs:
 
       - name: Post AI Carousel to Instagram
         continue-on-error: true
-        if: env.ALL_DONE != '1' && env.PUBLISH == 'true' && contains(env.PLATFORMS, 'instagram')
+        if: env.PUBLISH == 'true' && contains(env.PLATFORMS, 'instagram')
         env: *accounts
         run: |
           export REPLICATE_API_TOKEN="${{ secrets.REPLICATE_API_TOKEN }}"
