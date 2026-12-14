@@ -247,11 +247,10 @@ jobs:
       - name: Post AI Carousel to Instagram
         continue-on-error: true
         if: env.ALL_DONE != '1' && env.PUBLISH == 'true' && contains(env.PLATFORMS, 'instagram')
-        env:
-          <<: *accounts
-          REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
+        env: *accounts
         run: |
+          export REPLICATE_API_TOKEN="${{ secrets.REPLICATE_API_TOKEN }}"
+          export GH_TOKEN="${{ github.token }}"
           python3 publish/accounts.py check en instagram || { echo "en has no instagram account; skipping"; exit 0; }
           python3 generator/make_carousel.py --out "$WORK/carousel" --mode carousel
           gh release upload "video-$DATE" \
