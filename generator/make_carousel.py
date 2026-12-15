@@ -91,15 +91,19 @@ def generate_ai_image(prompt, out_path):
 
     gem_key = os.environ.get("GEMINI_API_KEY")
     if gem_key:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key={gem_key}"
-        payload = {"instances": [{"prompt": prompt}], "parameters": {"sampleCount": 1, "aspectRatio": "3:4"}}
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key={gem_key}"
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseModalities": ["IMAGE"]},
+        }
         req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                      headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=60) as r:
             res = json.load(r)
-        b64 = res["predictions"][0]["bytesBase64Encoded"]
-        Path(out_path).write_bytes(base64.b64decode(b64))
-        return True
+        for part in res["candidates"][0]["content"]["parts"]:
+            if "inlineData" in part:
+                Path(out_path).write_bytes(base64.b64decode(part["inlineData"]["data"]))
+                return True
 
     return False
 
