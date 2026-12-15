@@ -23,7 +23,7 @@ jobs:
 
       - name: Generate AI Carousel
         env:
-          REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python3 generator/make_carousel.py --out work/carousel --mode carousel
 
